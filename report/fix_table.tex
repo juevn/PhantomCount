@@ -1,0 +1,14 @@
+\newcommand{\fixCols}{cccccccccccccc}
+\newcommand{\fixN}{12 & 4 & 6 & 4 & 3 & 2 & 4 & 4 & 2 & 2 & 12 & 4 & 4 & 8}
+\newcommand{\fixHead}{\shortstack{set A} & \shortstack{set B} & \shortstack{2$\times$2\\control} & \shortstack{small\\(dev)} & \shortstack{blind\\(dev)} & \shortstack{matched\\(dev)} & \shortstack{set C\\(test)} & \shortstack{set C,\\small} & \shortstack{set C,\\blind} & \shortstack{set C,\\matched} & \shortstack{set C,\\all} & \shortstack{V-C\\JPEG} & \shortstack{V-D\\JPEG} & \shortstack{Virgin\\all}}
+\newcommand{\fixRows}{%
+Direct question, best MLLM & 38 & 34 & 8 & 23 & 36 & 29 & 39 & 31 & 37 & 37 & 36 & 49 & 48 & 48 \\
+CountGD++, best of four settings & 22 & 17 & 38 & 6 & 24 & 6 & 31 & 20 & 22 & 11 & 25 & -- & -- & -- \\
+Uncalibrated 10-model ensemble & 45 & 59 & 90 & 60 & 55 & 56 & 55 & 82 & 62 & 73 & 68 & -- & -- & -- \\
+Divide-and-count audit (Qwen3-VL tiles) & 20 & 17 & 36 & 17 & 11 & 12 & 9 & 14 & 27 & 19 & 15 & 18 & 4 & 11 \\
+Unmasked fused cues (10-model, calibrated) & 8 & 34 & 32 & 24 & 29 & 10 & 20 & 28 & 9 & 25 & 22 & -- & -- & -- \\
+Single-prompt masked sensor (10-model, strata) & 6 & 1 & 5 & 15 & 5 & 6 & 11 & 12 & 19 & 17 & 13 & -- & -- & -- \\
+3-model + factorized sensor, pooled over sizes & 5 & 3 & 6 & 5 & 23 & 15 & 7 & 9 & 37 & 20 & 15 & 18 & 21 & 19 \\
+\rowcolor{oursbg}\textbf{3-model + factorized sensor, size strata (ours)} & \textbf{6} & \textbf{4} & \textbf{6} & \textbf{12} & \textbf{12} & \textbf{4} & \textbf{8} & \textbf{12} & \textbf{4} & \textbf{5} & \textbf{8} & \textbf{11} & \textbf{9} & \textbf{10} \\
+Bounds (Prop.~1) contain truth & 12/12 & 4/4 & 6/6 & 4/4 & 3/3 & 2/2 & 4/4 & 4/4 & 2/2 & 2/2 & 12/12 & 4/4 & 4/4 & 8/8 \\
+}

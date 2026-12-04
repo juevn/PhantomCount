@@ -1,0 +1,1126 @@
+{
+ "plain_mc": {
+  "name": "crop x1.2, identity question (pipeline verifier)",
+  "n_phantoms": 922,
+  "mean": {
+   "baseball": 0.789,
+   "blank": 0.174,
+   "decoy": 0.03
+  },
+  "auc": {
+   "7-10px": 0.727,
+   "10-13px": 0.858,
+   "13-22px": 0.984
+  },
+  "auc_all": 0.881,
+  "scenes": {
+   "both unseen": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.877,
+     "seen": 0.875
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.252,
+     "seen": 0.159
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.374,
+     "seen": 0.349
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.021,
+     "seen": 0.005
+    }
+   },
+   "seen sources": {
+    "stitched": {
+     "n": 266,
+     "mean": 0.896,
+     "seen": 0.906
+    },
+    "plain side, baseball pile": {
+     "n": 141,
+     "mean": 0.198,
+     "seen": 0.078
+    },
+    "white, marble pile": {
+     "n": 520,
+     "mean": 0.211,
+     "seen": 0.115
+    },
+    "other ball": {
+     "n": 369,
+     "mean": 0.025,
+     "seen": 0.019
+    }
+   },
+   "unseen baseballs": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.877,
+     "seen": 0.875
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.252,
+     "seen": 0.159
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.286,
+     "seen": 0.217
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.035,
+     "seen": 0.027
+    }
+   },
+   "unseen other balls": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.903,
+     "seen": 0.912
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.182,
+     "seen": 0.048
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.297,
+     "seen": 0.226
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.021,
+     "seen": 0.005
+    }
+   },
+   "third set": {
+    "other ball": {
+     "n": 713,
+     "mean": 0.093,
+     "seen": 0.066
+    },
+    "white, marble pile": {
+     "n": 641,
+     "mean": 0.245,
+     "seen": 0.136
+    },
+    "stitched": {
+     "n": 821,
+     "mean": 0.857,
+     "seen": 0.864
+    },
+    "plain side, baseball pile": {
+     "n": 526,
+     "mean": 0.195,
+     "seen": 0.084
+    }
+   }
+  },
+  "jpeg": {
+   "0-11": [
+    49,
+    0.551,
+    0.224
+   ],
+   "11-14": [
+    130,
+    0.892,
+    0.638
+   ],
+   "14-17": [
+    141,
+    0.922,
+    0.738
+   ],
+   "17-99": [
+    42,
+    1.0,
+    0.976
+   ],
+   "plain": [
+    599,
+    0.14,
+    0.097
+   ]
+  }
+ },
+ "plain_st": {
+  "name": "crop x1.3, stitching question",
+  "n_phantoms": 922,
+  "mean": {
+   "baseball": 0.873,
+   "blank": 0.11,
+   "decoy": 0.174
+  },
+  "auc": {
+   "7-10px": 0.847,
+   "10-13px": 0.942,
+   "13-22px": 0.995
+  },
+  "auc_all": 0.957,
+  "scenes": {
+   "both unseen": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.874,
+     "seen": 0.875
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.09,
+     "seen": 0.048
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.145,
+     "seen": 0.094
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.263,
+     "seen": 0.222
+    }
+   },
+   "seen sources": {
+    "stitched": {
+     "n": 266,
+     "mean": 0.947,
+     "seen": 0.951
+    },
+    "plain side, baseball pile": {
+     "n": 141,
+     "mean": 0.105,
+     "seen": 0.064
+    },
+    "white, marble pile": {
+     "n": 520,
+     "mean": 0.081,
+     "seen": 0.031
+    },
+    "other ball": {
+     "n": 369,
+     "mean": 0.206,
+     "seen": 0.165
+    }
+   },
+   "unseen baseballs": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.874,
+     "seen": 0.875
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.09,
+     "seen": 0.048
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.064,
+     "seen": 0.009
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.172,
+     "seen": 0.124
+    }
+   },
+   "unseen other balls": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.947,
+     "seen": 0.956
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.092,
+     "seen": 0.063
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.167,
+     "seen": 0.102
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.272,
+     "seen": 0.232
+    }
+   },
+   "third set": {
+    "other ball": {
+     "n": 713,
+     "mean": 0.229,
+     "seen": 0.198
+    },
+    "white, marble pile": {
+     "n": 641,
+     "mean": 0.116,
+     "seen": 0.067
+    },
+    "stitched": {
+     "n": 821,
+     "mean": 0.885,
+     "seen": 0.89
+    },
+    "plain side, baseball pile": {
+     "n": 526,
+     "mean": 0.121,
+     "seen": 0.068
+    }
+   }
+  }
+ },
+ "mask_mc": {
+  "name": "surroundings hidden (r 1.05), identity question",
+  "n_phantoms": 922,
+  "mean": {
+   "baseball": 0.808,
+   "blank": 0.078,
+   "decoy": 0.016
+  },
+  "auc": {
+   "7-10px": 0.82,
+   "10-13px": 0.951,
+   "13-22px": 0.995
+  },
+  "auc_all": 0.936,
+  "scenes": {
+   "both unseen": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.947,
+     "seen": 0.956
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.045,
+     "seen": 0.016
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.155,
+     "seen": 0.136
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.003,
+     "seen": 0.0
+    }
+   },
+   "seen sources": {
+    "stitched": {
+     "n": 266,
+     "mean": 0.931,
+     "seen": 0.936
+    },
+    "plain side, baseball pile": {
+     "n": 141,
+     "mean": 0.025,
+     "seen": 0.014
+    },
+    "white, marble pile": {
+     "n": 520,
+     "mean": 0.041,
+     "seen": 0.013
+    },
+    "other ball": {
+     "n": 369,
+     "mean": 0.009,
+     "seen": 0.005
+    }
+   },
+   "unseen baseballs": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.947,
+     "seen": 0.956
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.045,
+     "seen": 0.016
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.117,
+     "seen": 0.089
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.011,
+     "seen": 0.011
+    }
+   },
+   "unseen other balls": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.938,
+     "seen": 0.944
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.019,
+     "seen": 0.016
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.09,
+     "seen": 0.068
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.004,
+     "seen": 0.0
+    }
+   },
+   "third set": {
+    "other ball": {
+     "n": 713,
+     "mean": 0.106,
+     "seen": 0.094
+    },
+    "white, marble pile": {
+     "n": 641,
+     "mean": 0.042,
+     "seen": 0.016
+    },
+    "stitched": {
+     "n": 821,
+     "mean": 0.9,
+     "seen": 0.901
+    },
+    "plain side, baseball pile": {
+     "n": 526,
+     "mean": 0.034,
+     "seen": 0.019
+    }
+   }
+  }
+ },
+ "mask_st": {
+  "name": "surroundings hidden (r 1.05), stitching question",
+  "n_phantoms": 922,
+  "mean": {
+   "baseball": 0.826,
+   "blank": 0.029,
+   "decoy": 0.138
+  },
+  "auc": {
+   "7-10px": 0.91,
+   "10-13px": 0.964,
+   "13-22px": 0.994
+  },
+  "auc_all": 0.968,
+  "scenes": {
+   "both unseen": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.888,
+     "seen": 0.906
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.002,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.107,
+     "seen": 0.106
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.238,
+     "seen": 0.232
+    }
+   },
+   "seen sources": {
+    "stitched": {
+     "n": 266,
+     "mean": 0.91,
+     "seen": 0.91
+    },
+    "plain side, baseball pile": {
+     "n": 141,
+     "mean": 0.0,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 520,
+     "mean": 0.024,
+     "seen": 0.019
+    },
+    "other ball": {
+     "n": 369,
+     "mean": 0.13,
+     "seen": 0.095
+    }
+   },
+   "unseen baseballs": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.888,
+     "seen": 0.906
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.002,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.029,
+     "seen": 0.009
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.106,
+     "seen": 0.065
+    }
+   },
+   "unseen other balls": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.91,
+     "seen": 0.912
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.0,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.088,
+     "seen": 0.077
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.246,
+     "seen": 0.249
+    }
+   },
+   "third set": {
+    "other ball": {
+     "n": 713,
+     "mean": 0.197,
+     "seen": 0.182
+    },
+    "white, marble pile": {
+     "n": 641,
+     "mean": 0.019,
+     "seen": 0.014
+    },
+    "stitched": {
+     "n": 821,
+     "mean": 0.825,
+     "seen": 0.822
+    },
+    "plain side, baseball pile": {
+     "n": 526,
+     "mean": 0.015,
+     "seen": 0.011
+    }
+   }
+  }
+ },
+ "mask_st448": {
+  "name": "same, 448 px input",
+  "n_phantoms": 922,
+  "mean": {
+   "baseball": 0.801,
+   "blank": 0.029,
+   "decoy": 0.145
+  },
+  "auc": {
+   "7-10px": 0.893,
+   "10-13px": 0.951,
+   "13-22px": 0.99
+  },
+  "auc_all": 0.962,
+  "scenes": {
+   "both unseen": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.827,
+     "seen": 0.812
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.008,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.098,
+     "seen": 0.094
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.239,
+     "seen": 0.232
+    }
+   },
+   "seen sources": {
+    "stitched": {
+     "n": 266,
+     "mean": 0.918,
+     "seen": 0.925
+    },
+    "plain side, baseball pile": {
+     "n": 141,
+     "mean": 0.0,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 520,
+     "mean": 0.018,
+     "seen": 0.01
+    },
+    "other ball": {
+     "n": 369,
+     "mean": 0.148,
+     "seen": 0.119
+    }
+   },
+   "unseen baseballs": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.827,
+     "seen": 0.812
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.008,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.025,
+     "seen": 0.017
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.122,
+     "seen": 0.065
+    }
+   },
+   "unseen other balls": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.918,
+     "seen": 0.925
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.0,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.092,
+     "seen": 0.081
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.238,
+     "seen": 0.227
+    }
+   },
+   "third set": {
+    "other ball": {
+     "n": 713,
+     "mean": 0.186,
+     "seen": 0.181
+    },
+    "white, marble pile": {
+     "n": 641,
+     "mean": 0.016,
+     "seen": 0.009
+    },
+    "stitched": {
+     "n": 821,
+     "mean": 0.83,
+     "seen": 0.823
+    },
+    "plain side, baseball pile": {
+     "n": 526,
+     "mean": 0.013,
+     "seen": 0.01
+    }
+   }
+  }
+ },
+ "mask_st_r09": {
+  "name": "surroundings hidden (r 0.9), stitching question (v2)",
+  "n_phantoms": 922,
+  "mean": {
+   "baseball": 0.851,
+   "blank": 0.009,
+   "decoy": 0.098
+  },
+  "auc": {
+   "7-10px": 0.928,
+   "10-13px": 0.978,
+   "13-22px": 0.999
+  },
+  "auc_all": 0.977,
+  "scenes": {
+   "both unseen": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.916,
+     "seen": 0.919
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.005,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.014,
+     "seen": 0.013
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.225,
+     "seen": 0.211
+    }
+   },
+   "seen sources": {
+    "stitched": {
+     "n": 266,
+     "mean": 0.968,
+     "seen": 0.97
+    },
+    "plain side, baseball pile": {
+     "n": 141,
+     "mean": 0.0,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 520,
+     "mean": 0.008,
+     "seen": 0.006
+    },
+    "other ball": {
+     "n": 369,
+     "mean": 0.091,
+     "seen": 0.068
+    }
+   },
+   "unseen baseballs": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.916,
+     "seen": 0.919
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.005,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.014,
+     "seen": 0.013
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.069,
+     "seen": 0.043
+    }
+   },
+   "unseen other balls": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.972,
+     "seen": 0.969
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.001,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.012,
+     "seen": 0.013
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.222,
+     "seen": 0.205
+    }
+   },
+   "third set": {
+    "other ball": {
+     "n": 713,
+     "mean": 0.169,
+     "seen": 0.165
+    },
+    "white, marble pile": {
+     "n": 641,
+     "mean": 0.008,
+     "seen": 0.005
+    },
+    "stitched": {
+     "n": 821,
+     "mean": 0.892,
+     "seen": 0.892
+    },
+    "plain side, baseball pile": {
+     "n": 526,
+     "mean": 0.015,
+     "seen": 0.013
+    }
+   }
+  },
+  "jpeg": {
+   "0-11": [
+    49,
+    0.755,
+    0.204
+   ],
+   "11-14": [
+    130,
+    0.931,
+    0.6
+   ],
+   "14-17": [
+    141,
+    0.972,
+    0.667
+   ],
+   "17-99": [
+    42,
+    1.0,
+    0.857
+   ],
+   "plain": [
+    599,
+    0.007,
+    0.005
+   ]
+  }
+ },
+ "factorized_r09": {
+  "name": "surroundings hidden (r 0.9), factorized mc x stitch (ours, v3)",
+  "n_phantoms": 922,
+  "mean": {
+   "baseball": 0.801,
+   "blank": 0.006,
+   "decoy": 0.004
+  },
+  "auc": {
+   "7-10px": 0.879,
+   "10-13px": 0.962,
+   "13-22px": 0.999
+  },
+  "auc_all": 0.962,
+  "scenes": {
+   "both unseen": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.903,
+     "seen": 0.912
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.005,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.01,
+     "seen": 0.009
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.001,
+     "seen": 0.0
+    }
+   },
+   "seen sources": {
+    "stitched": {
+     "n": 266,
+     "mean": 0.947,
+     "seen": 0.955
+    },
+    "plain side, baseball pile": {
+     "n": 141,
+     "mean": 0.0,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 520,
+     "mean": 0.004,
+     "seen": 0.004
+    },
+    "other ball": {
+     "n": 369,
+     "mean": 0.004,
+     "seen": 0.003
+    }
+   },
+   "unseen baseballs": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.903,
+     "seen": 0.912
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.005,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.01,
+     "seen": 0.009
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.001,
+     "seen": 0.0
+    }
+   },
+   "unseen other balls": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.954,
+     "seen": 0.963
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.0,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.002,
+     "seen": 0.0
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.002,
+     "seen": 0.0
+    }
+   },
+   "third set": {
+    "other ball": {
+     "n": 713,
+     "mean": 0.063,
+     "seen": 0.058
+    },
+    "white, marble pile": {
+     "n": 641,
+     "mean": 0.002,
+     "seen": 0.002
+    },
+    "stitched": {
+     "n": 821,
+     "mean": 0.863,
+     "seen": 0.867
+    },
+    "plain side, baseball pile": {
+     "n": 526,
+     "mean": 0.007,
+     "seen": 0.008
+    }
+   }
+  },
+  "jpeg": {
+   "0-11": [
+    49,
+    0.673,
+    0.204
+   ],
+   "11-14": [
+    130,
+    0.923,
+    0.592
+   ],
+   "14-17": [
+    141,
+    0.965,
+    0.66
+   ],
+   "17-99": [
+    42,
+    1.0,
+    0.857
+   ],
+   "plain": [
+    599,
+    0.003,
+    0.005
+   ]
+  }
+ },
+ "q38_st_r09": {
+  "name": "same view and question, Qwen3.8-27B (robustness check, not used)",
+  "n_phantoms": 922,
+  "mean": {
+   "baseball": 0.696,
+   "blank": 0.056,
+   "decoy": 0.015
+  },
+  "auc": {
+   "7-10px": 0.957,
+   "10-13px": 0.994,
+   "13-22px": 0.999
+  },
+  "auc_all": 0.988,
+  "scenes": {
+   "both unseen": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.698,
+     "seen": 0.738
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.054,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.068,
+     "seen": 0.0
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.033,
+     "seen": 0.0
+    }
+   },
+   "seen sources": {
+    "stitched": {
+     "n": 266,
+     "mean": 0.848,
+     "seen": 0.906
+    },
+    "plain side, baseball pile": {
+     "n": 141,
+     "mean": 0.062,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 520,
+     "mean": 0.067,
+     "seen": 0.0
+    },
+    "other ball": {
+     "n": 369,
+     "mean": 0.012,
+     "seen": 0.0
+    }
+   },
+   "unseen baseballs": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.697,
+     "seen": 0.738
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.053,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.064,
+     "seen": 0.0
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.011,
+     "seen": 0.0
+    }
+   },
+   "unseen other balls": {
+    "stitched": {
+     "n": 160,
+     "mean": 0.862,
+     "seen": 0.931
+    },
+    "plain side, baseball pile": {
+     "n": 63,
+     "mean": 0.063,
+     "seen": 0.0
+    },
+    "white, marble pile": {
+     "n": 235,
+     "mean": 0.071,
+     "seen": 0.0
+    },
+    "other ball": {
+     "n": 185,
+     "mean": 0.035,
+     "seen": 0.0
+    }
+   },
+   "third set": {
+    "other ball": {
+     "n": 713,
+     "mean": 0.092,
+     "seen": 0.022
+    },
+    "white, marble pile": {
+     "n": 641,
+     "mean": 0.075,
+     "seen": 0.0
+    },
+    "stitched": {
+     "n": 821,
+     "mean": 0.717,
+     "seen": 0.77
+    },
+    "plain side, baseball pile": {
+     "n": 526,
+     "mean": 0.075,
+     "seen": 0.0
+    }
+   }
+  },
+  "jpeg": {
+   "0-11": [
+    49,
+    0.49,
+    0.143
+   ],
+   "11-14": [
+    130,
+    0.838,
+    0.477
+   ],
+   "14-17": [
+    141,
+    0.929,
+    0.567
+   ],
+   "17-99": [
+    42,
+    0.952,
+    0.81
+   ],
+   "plain": [
+    599,
+    0.0,
+    0.0
+   ]
+  }
+ }
+}

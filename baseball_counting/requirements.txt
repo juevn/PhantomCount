@@ -1,0 +1,19 @@
+# Tested on Python 3.10, CUDA driver 12.8 (RTX A6000 48GB).
+# Install torch first, matching the server's CUDA driver:
+#   pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cu128
+torch>=2.6
+torchvision
+transformers>=5.0        # native Qwen3-VL / Qwen3.6 / Molmo2 / OWLv2 / Grounding-DINO classes
+accelerate
+qwen-vl-utils
+pillow
+numpy
+opencv-python-headless   # Hough circle proposals, colour prior
+scikit-learn             # linear probes (self-distillation)
+scipy                    # heat-map peaks
+timm                     # DINOv3 backbone (timm/vit_large_patch16_dinov3.lvd1689m, not gated)
+einops
+# Rex-Omni (installed without its heavy deps; it needs transformers 4.51 -> side directory):
+#   pip install --no-deps "git+https://github.com/IDEA-Research/Rex-Omni.git"
+#   pip install --target /path/to/tf451 "transformers==4.51.3"
+#   then run Rex-Omni calls with PYTHONPATH=/path/to/tf451   (run_all.sh does this via $REX_PYTHONPATH)

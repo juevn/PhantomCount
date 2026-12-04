@@ -1,0 +1,343 @@
+% CSED603 Vision & Language -- Extra credit: Count Baseballs
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{cvpr}
+\usepackage{graphicx,amsmath,amssymb,booktabs,xcolor,colortbl,caption}
+\definecolor{cvprblue}{rgb}{0.21,0.49,0.74}
+\definecolor{oursbg}{HTML}{EAF3FC}
+\definecolor{tB}{HTML}{D6009A}\definecolor{tA}{HTML}{0097B8}\definecolor{tO}{HTML}{F47230}\definecolor{tY}{HTML}{B8960A}\definecolor{dB}{HTML}{257DE0}\definecolor{dA}{HTML}{00B894}
+\usepackage[breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\setlength{\abovecaptionskip}{4pt}\setlength{\belowcaptionskip}{0pt}
+\setlength{\textfloatsep}{9pt}\setlength{\floatsep}{7pt}\setlength{\dbltextfloatsep}{10pt}
+\def\confName{CSED603}\def\confYear{2026}
+\urldef{\codeUrl}\url{https://github.com/juevn/PhantomCount}
+\input{numbers}\input{scene_table}\input{sensor_table}\input{sensor_compact_table}\input{fix_table}\input{fix_summary_table}
+
+\title{\vspace{-8mm}PhantomCount:\\In-Situ Calibration of MLLM Object Counters\vspace{-2mm}}
+\author{Jueun Kim\\CSED603 Vision \& Language (2026 Fall), Extra Credit: Count Baseballs\\{\small Code: \codeUrl}\vspace{-1mm}}
+
+\begin{document}
+\twocolumn[{\maketitle\vspace{-9mm}
+\begin{center}
+\includegraphics[width=0.94\textwidth]{fig/teaser.png}
+\captionof{figure}{\textbf{Automatic counting result and our in-situ calibration.} (a) Final count from our 3-model pipeline: \textbf{\cN} baseballs (honest range \cULo--\cUHi; full-width view in Fig.~\ref{fig:final}). \textcolor{tB}{\textbf{Magenta}} = visible stitching, \textcolor{tA}{\textbf{cyan}} = plain white ball accepted by local context, \textcolor{tY}{\textbf{yellow}} = too small to resolve ($<$\cEdge\,px, each counts \cShare\%).
+(b) A spiked copy of the image: we paste known baseballs (blue), \emph{blanks} (orange: baseballs with red stitching erased), and other balls (purple), then re-run the counter (filled dot = counted, hollow = not).
+(c) One source ball shown as baseball, blank, placebo edit, and another ball.}
+\label{fig:teaser}
+\end{center}\vspace{-1mm}}]
+
+\begin{abstract}
+Counting dense objects in one image without human labels faces two challenges: multimodal LLMs (MLLMs) give unreliable direct counts (0--1157 on our $1024{\times}576$ illustration), and without ground truth the error of any pipeline is unknown.
+To measure and correct this error \emph{inside the image itself}, we introduce \textbf{PhantomCount}: we paste known balls (\emph{phantoms})---baseballs, \emph{blanks} (red stitching erased), and other balls---into copies of the image and re-run the counter.
+This test reveals why naive counters fail: detectors fire on any white ball, appearance alone only bounds the count (plain-side baseballs and white marbles look identical), and context-based estimates inflate by up to $1/(1{-}\varepsilon)$ when a fraction $\varepsilon$ of non-baseballs are falsely called stitched.
+Guided by this theory, we build a clean \textbf{3-model counter}: Molmo2 and Rex-Omni locate balls on zoomed tiles, a background-masked Qwen3-VL-8B sensor checks ball identity and stitching from interior pixels alone, and size-stratified context estimates plain baseballs while bounding tiny unresolved balls.
+Across \cAllScenes{} known-truth scenes, our method achieves 100\% bounds coverage and \textbf{\cVAllRel\%} error on \cVAllN{} untouched JPEG test scenes (vs.\ \cVAllDir\% direct MLLM).
+On the assignment image, it reports \textbf{\cN} baseballs (range \textbf{\cULo--\cUHi}), with no human labels or edits.
+\end{abstract}
+
+\section{Introduction}
+\noindent Our goal is to count all baseballs in one crowded illustration completely automatically, with zero human labels. Most baseballs are tiny (8--20\,px wide), packed into piles, and mixed with tennis balls, basketballs, coloured marbles, and plain white balls that show no stitching.
+
+Two obstacles make this task difficult. First, MLLMs struggle with dense counting: direct answers range from 0 to 1157 (Tab.~\ref{tab:main}). Second, \emph{there is no ground truth}. Any multi-model pipeline will output a number, yet without ground truth we have no way to measure its error or verify whether our design choices actually help.
+
+To overcome the lack of ground truth, we borrow a classic idea from measurement science. Analytical chemistry (\emph{standard addition}, or spike-and-recovery~\cite{saxberg1979}) and astronomy (\emph{artificial-star tests}~\cite{stetson1987}) calibrate a detector directly on the sample it measures by inserting known objects and checking how many are recovered. We adapt this idea to MLLM counting (Fig.~\ref{fig:overview}):
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+\item \textbf{PhantomCount (In-Situ Calibration):} We paste known baseballs, \emph{blanks} (the same baseballs with stitching erased), and other balls into copies of the image to measure what the counter truly sees.
+\item \textbf{Theory (Props.~1--3):} We show why appearance alone only gives a count range, how local context yields a point estimate, and why even a small false-stitched rate $\varepsilon$ inflates counts by up to $1/(1-\varepsilon)$.
+\item \textbf{Compact 3-Model Counter:} We design a clean 3-model pipeline (Molmo2, Rex-Omni, Qwen3-VL-8B) using a parameter-free, background-masked appearance sensor that blocks both white-marble and coloured-ball false alarms.
+\item \textbf{Rigorous Validation \& Final Result:} Across \cAllScenes{} known-truth scenes---including \cVAllN{} brand-new untouched JPEG test scenes---our counter reaches \cVAllRel\% test error and 100\% bounds coverage. On the assignment image it reports \textbf{\cN} baseballs and an honest range of \textbf{\cULo--\cUHi}.
+\end{itemize}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig/overview.pdf}
+\caption{Method overview. Instead of trusting an uncalibrated count (top), we inject known balls into copies of the image (middle) to measure errors \emph{in situ}. This guides our clean 3-model counter and yields both bounds and a point count (bottom).}\label{fig:overview}
+\end{figure}
+
+\section{In-Situ Calibration and Theory}\label{sec:theory}
+\subsection{In-Situ Testing with Phantoms}
+\noindent When an uncalibrated counter outputs a raw count on an image with no ground truth, we cannot tell whether it is truly counting stitched baseballs or simply counting every white circle. To diagnose this \emph{inside the target image itself}, we paste balls of known identity (\emph{phantoms}) into copies of the illustration, re-run the counter unchanged, and measure how often each kind is detected.
+
+\noindent\textbf{Three phantom types (922 total across \nSpiked{} copies).}
+We create three kinds of test balls (Fig.~\ref{fig:teaser}c):
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+\item \textbf{S (stitched baseball, 460):} an unaltered source baseball.
+\item \textbf{W (\emph{blank}, 291):} the exact same baseball with its red stitching inpainted away. Because W differs from S only in visible seams, the S-vs.-W detection gap directly isolates whether a model reads stitching.
+\item \textbf{O (other ball, 171):} a non-baseball source ball.
+\end{itemize}
+
+\noindent\textbf{Automatic source selection and controls.}
+To choose clean source balls with zero human labels, we use two held-out models absent from our counter: Qwen2.5-VL~\cite{qwen25vl} and SigLIP2~\cite{siglip2}. We take the 12 candidates both models most confidently call a baseball, and 12 both call ``a ball, not a baseball'' ($\geq$0.8 probability; half are the \emph{lightest} non-baseballs, the hardest confusers). We resize them to 7--20\,px and paste~\cite{dwibedi2017} across four difficulty rounds: free background (15--60 added baseballs), blurred/occluded balls, small balls hidden inside natural piles, and synthetic piles of known composition (plain baseballs in baseball piles; white blanks acting as hardest-case ``white marbles'' in marble piles). As sanity checks, we also run a \emph{placebo} edit (inpainting next to the seam) and a \emph{dose--response} test erasing 0, $\tfrac13$, $\tfrac23$, or all stitching.
+
+\subsection{Three Rules of Identifiability}
+\noindent Every detected ball belongs to one of three visual classes: \textbf{S} (visible stitching), \textbf{W} (plain white, no visible stitching), or \textbf{O} (other ball). Plain white balls split into two hidden subtypes: plain-side or blurry baseballs (W$_b$) and white marbles (W$_m$). Our goal is to estimate $N = n_S + n_{W_b}$.
+
+\noindent\textbf{Proposition 1 (appearance only gives a range).}
+Suppose a plain-side baseball and a white marble look identical from their own pixels alone: $p(x\mid W_b)=p(x\mid W_m)$ for every object-only sensor $x$ (exact for blanks; an assumption for real white marbles). Then all sensor outputs depend only on $(n_S, n_W, n_O)$ where $n_W = n_{W_b} + n_{W_m}$. Thus $N$ cannot be pinpointed from object pixels alone; the tightest possible bound~\cite{manski2003} is
+\begin{equation}\textstyle
+N \in [\,n_S,\; n_S + n_W\,].
+\end{equation}
+Adding more models or votes cannot shrink this interval~\cite{chen2026}, because W$_b$ and W$_m$ produce identical responses.
+
+\noindent\textbf{Proposition 2 (local context gives a point estimate).}
+Let $c_i$ summarize the \emph{surroundings} of ball $i$ without looking at ball $i$ itself. Assume that plain baseballs lie in the same kinds of places as stitched baseballs, and white marbles lie in the same places as other non-baseballs (the \emph{exclusion restriction}~\cite{angrist1996}), and assume S and O contain no impostors. Then the context distribution of baseballs ($F_b$) is observed on S, the non-baseball distribution ($F_n$) is observed on O, and plain white balls follow a simple mixture~\cite{blanchard2010}:
+\begin{equation}\textstyle
+F_W = \lambda F_b + (1-\lambda) F_n.
+\end{equation}
+Whenever $F_b \neq F_n$, solving for the baseball share $\lambda$ yields a point count $N = n_S + \lambda n_W \in [n_S, n_S{+}n_W]$. Using $>2$ context bins also allows a goodness-of-fit check~\cite{henry2014}.
+
+\noindent\textbf{Proposition 3 (false stitched calls inflate the count).}
+Suppose a fraction $\varepsilon$ of objects labelled S are actually non-baseballs sitting among non-baseballs. Then the observed S context becomes $F_S = (1-\varepsilon)F_b + \varepsilon F_n$. Solving $F_W = \lambda' F_S + (1-\lambda')F_n$ gives $\lambda' = \lambda/(1-\varepsilon)$, so the estimated count becomes
+\begin{equation}\textstyle
+N' = n_S + \lambda' n_W = \dfrac{N}{1-\varepsilon},\label{eq:inflation}
+\end{equation}
+where $N = (1-\varepsilon)n_S + \lambda n_W$ is the true baseball count (until $N'$ hits $n_S{+}n_W$).
+
+\emph{Why this matters.} First, false stitched calls only push the count \emph{upward} (by up to $1/(1-\varepsilon)$). Second, substituting $F_b=(F_S-\varepsilon F_n)/(1-\varepsilon)$ shows that the mixture equation still fits \emph{perfectly} for any context feature. As a result, over-identification tests and alternative context sensors have zero power to detect $\varepsilon$ (cf.\ non-identification results for misclassified and contaminated mixtures~\cite{rogan1978,scott2015,henry2014,chen2026}). Only known-identity blanks expose this bias.
+
+\section{PhantomCount: 3-Model Counter}\label{sec:method}
+\noindent Following ``look closer'' MLLM perception~\cite{deepeyes} and guided by Props.~1--3, we design a compact, reproducible \textbf{3-model counting pipeline} (Fig.~\ref{fig:pipe}) using only open-weight models, with no hand-tuned cue weights and no unmasked verifier:
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{fig/pipeline.pdf}
+\caption{\textbf{Our streamlined 3-model counting pipeline.} Each stage removes an error source identified by calibration: multi-zoom agreement recovers tiny balls (Step~1), $r{=}0.9$ grey masking + factorized prompts block background and coloured-ball leakage (Step~2), and size-quartile context estimation isolates tiny balls below the pixel resolution limit (Steps~3--4).}\label{fig:pipe}
+\end{figure*}
+
+\noindent\textbf{Step 1: Multi-zoom localization (Molmo2 + Rex-Omni).}
+We tile and enlarge the image $4$--$10\times$ and run Molmo2-8B~\cite{molmo2} (pointing) and Rex-Omni~\cite{rexomni} (detection) at four zoom levels each. After merging duplicate boxes, any ball detected at least twice across models or zooms ($n_{\text{pt}} + n_{\text{det}} \geq 2$) moves to Step~2.
+
+\noindent\textbf{Step 2: Factorized object-only sensor (Qwen3-VL-8B).}
+To stop background colours from leaking into stitching calls (Prop.~3), we mask everything outside a tight circle of radius $r = 0.9$ ball radii with flat grey. On this masked disc, we ask Qwen3-VL-8B~\cite{qwen3vl} two simple deterministic multiple-choice questions:
+(a)~\emph{Ball identity} (\texttt{mc}): baseball, tennis ball, basketball, soccer ball, other ball/marble, or not a ball; and
+(b)~\emph{Visible surface} (\texttt{st}): red stitching lines, plain white, another colour, or not a ball.
+
+Any candidate with $p^{\text{mc}}(\text{not}) \geq 0.5$ or $p^{\text{st}}(\text{not}) \geq 0.5$ is assigned to O. Conditioning the remaining probabilities on ball classes ($\tilde p^{\text{mc}}, \tilde p^{\text{st}}$), let $q_{\text{mc}} = \tilde p^{\text{mc}}_{\text{bb}} + \tilde p^{\text{mc}}_{\text{other}}$ and $q_{\text{st}} = \tilde p^{\text{st}}_{\text{stitch}} + \tilde p^{\text{st}}_{\text{plain}}$ be the white/baseball-compatible probabilities. The exact parameter-free 3-class probabilities are:
+\begin{align}\textstyle
+P(\mathrm{S}) &= \tilde p^{\text{mc}}_{\text{bb}}\,\tilde p^{\text{st}}_{\text{stitch}}, \nonumber\\
+P(\mathrm{W}) &= q_{\text{mc}}\,q_{\text{st}} - P(\mathrm{S}), \qquad P(\mathrm{O}) = 1 - q_{\text{mc}}\,q_{\text{st}}.\label{eq:factor}
+\end{align}
+Intuitively, a ball earns high $P(\mathrm{S})$ only if it looks \emph{both} like a baseball (filtering out coloured balls) \emph{and} stitched (filtering out white marbles) from its interior pixels alone. Finally, to reject dark balls that \texttt{mc} labels ``other ball/marble'', any ball with $P(\mathrm{S}) < 0.5$ darker than the 5th percentile whiteness of $P(\mathrm{S}) \geq 0.5$ balls is sent to O---using strictly object-only pixels.
+
+\noindent\textbf{Steps 3--4: Size-stratified context and resolution limit.}
+Non-O balls form the estimation set, while O balls define the non-baseball context $F_n$. For each ball $i$, we compute its local context $c_i$: the Gaussian-weighted ($\sigma=1.5$ ball widths) share of S among nearby S and O balls (leaving W out prevents feedback collapse; App.~\ref{app:variants}). Because both stitching visibility and ball location depend on size in this illustration, we split balls into $K=4$ size quartiles and fit $\lambda$ separately in each quartile via 4-bin maximum likelihood, giving baseball probability $q_i = P_i(\mathrm{S}) + P_i(\mathrm{W})\Pr(\text{baseball}\mid\mathrm{W}, c_i)$.
+
+If a quartile has S mass $< 5$, it has too few stitched balls to serve as a reference. We mark its plain balls ($W_{\text{unres}}$) as \emph{unresolved}: counting none vs.\ all of them gives our honest range, while applying the resolved quartiles' baseball share gives our point estimate.
+
+\begin{table}[t]\centering\setlength{\tabcolsep}{4pt}\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lr@{}}\toprule
+Method & Count\\\midrule
+\multicolumn{2}{@{}l}{\emph{Direct MLLM prompting (greedy; 5-run range)}}\\
+Qwen2.5-VL-7B & 100 (100--1023)\\
+Qwen3-VL-8B & 1000 (1000--1157)\\
+Qwen3.8-27B & 10 (0--42)\\
+Molmo2-8B & 100 (3--100)\\\midrule
+\multicolumn{2}{@{}l}{\emph{Uncalibrated baselines}}\\
+CountGD++~\cite{countgdpp} (whole / tiled / + neg.) & \cgWhole{} / \cgTiled{} / \cgNeg\\
+Divide-and-count audit (40 Qwen3-VL tiles) & 265\\
+Uncalibrated 10-model ensemble & 282\\\midrule
+\multicolumn{2}{@{}l}{\emph{PhantomCount (3-model, ours)}}\\
+Prop.~1 appearance bounds (stitched) & [\cLo, \cHi] (\cNS)\\
++ context instrument, pooled & \cPool{} [\cPoolLo, \cPoolHi]\\
+\rowcolor{oursbg}\textbf{+ size-stratified context (final)} & \textbf{\cN} (range \textbf{\cULo--\cUHi})\\\bottomrule
+\end{tabular}}
+\caption{Baseballs counted on the assignment image (no human labels). Step-by-step CoT spans 55--500; Qwen3.6-27B gives 1; Qwen3.8 thinking mode fails to answer in 4/5 runs. Brackets show 95\% bootstrap CIs (point CI \cCiLo--\cCiHi; range CI \cUCiLo--\cUCiHi). Ablations appear in Tab.~\ref{tab:arch}.}\label{tab:main}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig/calib.pdf}
+\caption{What phantoms reveal about the uncalibrated 10-model pipeline. (a) Detection rate by ball type: localization fires on plain blanks almost as often as stitched baseballs. (b) Erasing stitching drops verifier acceptance from 98\% to 24\%, while the placebo stays at 99\%. (c) Local context separates natural S from O cleanly.}\label{fig:calib}
+\end{figure}
+
+\section{Experiments and Results}\label{sec:res}
+\subsection{Experimental Setup: Known-Truth Scenes}
+\noindent While spiked copies measure recovery of newly added balls, evaluating \emph{total} count error requires complete scenes with known truth. We stitch object-free background patches from the illustration and populate them with piles and loose balls drawn from \textbf{four disjoint source sets} selected by the same automatic rule---set~\textbf{A} (phantom sources), set~\textbf{B} (next-best), set~\textbf{C} (third-best), and set~\textbf{D} (12 unseen fourth-tier baseballs)---giving \cAllScenes{} non-empty scenes plus one empty scene:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+\item \textbf{Development (31 scenes + 4 JPEG copies):} \nScenes{} scenes from A (\scLo--\scHi{} baseballs), \hoN{} from B, a $2{\times}2$ source-swap control (6 scenes), and \nDevScenes{} small-ball stress scenes down to 7.5\,px (\emph{blind}: $<$11\,px baseballs lack stitching; \emph{matched}: visibility matches the illustration), plus 4 JPEG copies~\cite{wallace1991}.
+\item \textbf{Hard Validation --- Set~C (12 scenes):} standard, small, blind, and matched scenes from set~C, containing harder cream-coloured non-baseballs used to ablate appearance sensors.
+\item \textbf{Held-Out Virgin JPEG Test (\cVAllN{} scenes, \cVLo--\cVHi{} baseballs):} run \emph{once after freezing} our final 3-model counter, all encoded with the illustration's exact 4:2:0 JPEG compression: 4 scenes (\textbf{Set~C + JPEG}) and 4 new layouts (\textbf{Set~D + JPEG}) pairing unseen set~D baseballs with set~C's lightest decoys.
+\end{enumerate}
+
+\subsection{Baselines and What Uncalibrated Counters See}
+\noindent\textbf{Direct MLLMs and specialist counters fail.}
+Tab.~\ref{tab:main} lists all counts on the assignment image. Five open-weight MLLMs give direct answers ranging from 0 to 1157. Worse, when we add 15--60 real baseballs into the image across 16 spiked copies, greedy Qwen2.5-VL answers 100 every single time, Qwen3-VL answers 1000, and Qwen3.8-27B answers 10 ($|r|\leq 0.35$). Their answers are round-number guesses, not visual counts. By contrast, our pipeline rises by 1.13 per added ball ($r=0.74$). A specialist open-world counter, CountGD++~\cite{countgdpp}, is equally unstable: it counts \cgWhole{} on the whole image, \cgTiled{} on tiles, \cgNeg{} with negative prompts, and \cgNegB{} when tile size changes from 256 to 192\,px. We also compare against a simple \emph{divide-and-count audit} that sums Qwen3-VL counts across 40 enlarged tiles (265).
+
+\noindent\textbf{Phantoms expose ``white-ball'' bias in uncalibrated ensembles.}
+As a strong uncalibrated multi-model baseline, we also evaluate a 10-model zoom-and-verify ensemble (combining Molmo2, Rex-Omni with exemplar grafting, Qwen3-VL grounding, four open-vocabulary detectors, Hough circles, a self-distilled DINOv3~\cite{dinov3} dense probe, and an unmasked 3-crop Qwen3-VL verifier via a $\geq$2-cue agreement rule, returning \textbf{282}). Running it on our \nPhantom{} phantoms reveals what uncalibrated detectors actually count (Fig.~\ref{fig:calib}a): it catches \rS\% of baseballs and only \rO\% of other balls, yet also counts \rW\% of \emph{blanks}. Pointing and detection respond to ``white ball'', not stitching. Only crop verification responds to stitching (87\% S vs.\ 30\% W; AUC 0.98 at 16--20\,px, \aucS{} at 8--12\,px): erasing 0, $\tfrac13$, $\tfrac23$, or all stitching lowers acceptance smoothly (98, 97, 77, 24\%) while the placebo stays at 99\% (Fig.~\ref{fig:calib}b). Scaling the unmasked verifier to Qwen3.8-27B still accepts 89\% of blanks on $\times$1.6 crops.
+
+\subsection{Validating Prop.~3 and Sensor Ablation}
+\noindent\textbf{Empirical test of Prop.~3 (unmasked cues).}
+To test Prop.~3 directly, we evaluate an unmasked calibrated baseline that fuses all 10-model cues via a phantom-trained classifier (\nFinal{} on the illustration; \scRel\% error on set~A). On the \hoN{} unseen \textbf{set~B} scenes, error jumps to \hoRel\%---over-counting all \hoOver/\hoN{} scenes.
+
+Known scene truth lets us measure reference impurity $\varepsilon$ directly (the share of S mass on non-baseballs): $\varepsilon$ averages \epsSeen\% on set~A and \epsUnseen\% on set~B. Across all \infNAll{} scenes, the ratio of estimated to true count tracks Prop.~3's $1/(1-\varepsilon)$ law ($r=\infRAll$, Fig.~\ref{fig:fix}b; $r=\infR$ on the \infN{} dev scenes). Background leakage into unmasked crops drives this bias: the verifier calls \seCropSeen\% (set~A) to \seCropBoth\% (both~B) of white marbles ``baseball'' whenever coloured balls lie nearby (Fig.~\ref{fig:fix}a). Exactly as Prop.~3 predicts, an independent MLLM context sensor suffers the same inflation (\hoMllm\% on set~B), and over-identification tests cannot detect it (App.~\ref{app:variants}).
+
+\begin{table}[t]\centering\setlength{\tabcolsep}{3.2pt}\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcccccc@{}}\toprule
+ & AUC & Stitched & \multicolumn{2}{c}{White (\%)} & \multicolumn{2}{c}{Other (\%)}\\
+\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Sensor (Qwen3-VL-8B) & 7--10\,px & rec.\ (\%) & Set~B & Set~C & Set~B & Set~C\\\midrule
+\sensorCompactRows\bottomrule
+\end{tabular}}
+\caption{Appearance sensor ablation ($r$: unmasked radius). Masking alone ($r{=}0.9$, stitching only) stops white-marble false alarms ($\leq$1\%) but still fires on 16--20\% of coloured balls. Our \textbf{factorized sensor} suppresses \emph{both} white marbles ($\leq$1\%) and coloured balls (0--6\%) while keeping 91\% recall.}\label{tab:sensor}
+\end{table}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{fig/fix.pdf}
+\caption{\textbf{Prop.~3 validation, sensor repair, and scene-by-scene results across all \cAllScenes{} scenes.} (a) Masking the background and factorizing prompts cuts white-marble false stitching from 12--35\% down to 0--1\%. (b) Prop.~3 validation: unmasked fused cues (orange) track $1/(1-\varepsilon)$ ($r=\infRAll$), while our 3-model factorized counter (blue) collapses near $\varepsilon\approx 0$ and ratio $\approx 1$. (c) Signed count error per scene across development, set~C (grey), and \cVAllN{} untouched virgin JPEG test scenes (blue).}\label{fig:fix}
+\end{figure*}
+
+\noindent\textbf{Sensor ablation (Tab.~\ref{tab:sensor}).}
+Masking the background at $r=0.9$ with a single stitching prompt eliminates white-marble leakage ($\leq$1\% across all sets) and lowers set~B error to 1.4\%, but still yields 13.5\% error on hard validation set~C because a single stitching prompt fires on 7/20/16\% of coloured other balls (detailed breakdown in App.~\ref{app:audit}).
+
+Our \textbf{factorized identity $\times$ stitching sensor} (Eq.~\ref{eq:factor}) fixes both flaws at once using the same $r=0.9$ mask:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+\item White-marble false stitching stays at \textbf{0--1\%} (0\% on set~C).
+\item Coloured other-ball false stitching drops from 7/20/16\% down to \textbf{\seFacOthA/\seFacOthB/\seFacOthC\%} (phantom decoy mean drops 24$\times$, from $0.098$ to \seFacDecMean).
+\item True stitched-ball recall remains high (\seFacRec\% on both~B, \seFacRecC\% on set~C).
+\end{itemize}
+
+\subsection{Main Benchmark Across All \cAllScenes{} Scenes}
+\noindent Tab.~\ref{tab:fix_main} summarizes count error across all major splits (the full 14-column per-family breakdown appears in App.~\ref{app:audit}, Tab.~\ref{tab:fix_full}; individual scenes in Fig.~\ref{fig:fix}c). Pairing our factorized sensor with the 3-model localizer delivers strong, consistent accuracy:
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\topsep}{2pt}
+\item \textbf{Development (31 scenes):} \textbf{\cDevRel\%} mean relative error (bias $\cDevBias$), matching the 8-model pool (\cEightDev\%, Tab.~\ref{tab:arch}) with 7 fewer models. On the empty background scene it outputs \cEmpty; on 4 dev JPEG copies error is \cJpgRel\%.
+\item \textbf{Set~C (12 scenes):} Error drops from 13.5\% (single-prompt masked) to \textbf{\cSetCRel\%} (bias $\cSetCBias$), beating divide-and-count (15.3\%) on every set~C sub-family.
+\item \textbf{Virgin JPEG Test (\cVAllN{} untouched scenes):} Run once after freezing our standalone 3-model pipeline under exact 4:2:0 JPEG compression, error is \textbf{\cVCRel\%} on Set~C+JPEG and \textbf{\cVDRel\%} on unseen Set~D+JPEG, averaging \textbf{\cVAllRel\%} (bias $\cVAllBias$). This nearly halves pooled error (\cVAllPool\%) and outperforms both tile audit (\cVAllAudit\%) and direct Qwen3-VL (\cVAllDir\%).
+\end{itemize}
+Crucially, Prop.~1 appearance bounds contain the true count in \textbf{\cAllCov/\cAllScenes{} (100\%)} of all non-empty scenes. Whenever a scene contains an unresolved small-ball quartile (\cUnN{} scenes total, \cVUnN{} in the virgin JPEG test), the unresolved range covers the truth in \textbf{\cUnCov/\cUnN{} (100\%)} of cases.
+
+\begin{table}[t]\centering\setlength{\tabcolsep}{3.8pt}\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lcccc@{}}\toprule
+ & Dev & Set~B & Set~C & Virgin JPEG\\
+Method (mean rel.\ error, \%) & (31) & (4) & (12) & test (8)\\\midrule
+\fixSummaryRows\bottomrule
+\end{tabular}}
+\caption{Summary benchmark across all 51 non-empty scenes (plus 4 dev JPEG copies at \cJpgRel\% and 1 empty scene at \cEmpty; full 14-column breakdown in App.~\ref{app:audit}). Direct MLLM and CountGD++ show oracle-best settings. \textbf{Virgin JPEG (8)} splits into \cVCRel\% (Set~C+JPEG) and \cVDRel\% (Set~D+JPEG). Prop.~1 bounds achieve \cAllCov/\cAllScenes{} (100\%) coverage.}\label{tab:fix_main}
+\end{table}
+
+\begin{table}[t]\centering\setlength{\tabcolsep}{3.2pt}\small
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lccccc@{}}\toprule
+Pipeline variant & Models & Dev & Set~C & Virgin & Image (range)\\\midrule
+Unmasked fused cues & 10 & 20.2\% & 21.6\% & -- & \nFinal{} [\ciLo--\ciHi]\\
+Single-prompt masked sensor & 10 & 6.4\% & 13.5\% & -- & \oN{} (\oULo--\oUHi)\\
+8-model pool + factorized & 8 & \cEightDev\% & \cEightC\% & \cVAllRel\% & \cEightN{} (\cEightULo--\cEightUHi)\\
+\rowcolor{oursbg}\textbf{3-model + factorized (ours)} & \textbf{3} & \textbf{\cDevRel\%} & \textbf{\cSetCRel\%} & \textbf{\cVAllRel\%} & \textbf{\cN{} (\cULo--\cUHi)}\\
+\quad standalone 3-model pool & 3 & \cDevRel\% & \cSetCRel\% & \cVAllRel\% & \cStandN{} (\cStandULo--\cStandUHi)\\\bottomrule
+\end{tabular}}
+\caption{Architecture and sensor ablation. Using 3 models instead of 10 cuts runtime $\sim$5$\times$ while our factorized sensor lowers set~C error from 13.5\% to \cSetCRel\%.}\label{tab:arch}
+\end{table}
+
+\subsection{Final Count on the Assignment Image}\label{sec:res_img}
+\noindent\textbf{Why tiny balls cannot be resolved.}
+On the assignment image, our 3-model counter finds \cNObj{} non-O balls (\cNS{} S mass, \cNW{} W mass) and \cNFix{} O balls, giving Prop.~1 bounds $N\in[\cLo,\cHi]$ and a pooled count of \cPool.
+However, stitching visibility drops sharply with ball size: from \sdA\% on balls $\geq$17\,px down to \sdB\% at 11--14\,px and just \sdC/\sdCn{} under 11\,px. Small stitched balls also sit in different locations from large ones (TV \sdTv, $p=\sdP$).
+
+To verify that this is a limit of the image rather than our sensor, we check balls surrounded entirely by stitched neighbours (a \emph{tag-and-probe} check). On the illustration, stitching visibility falls \tpA\% $\to$ \tpB\% $\to$ \tpC\% $\to$ \tpD\% (\tpDk/\tpDn) across size bands, whereas on lossless PNG scenes it stays at \srA--\srD\%. Re-encoding scenes with the illustration's exact 4:2:0 JPEG compression reproduces the same steep drop (\jpPngA--\jpPngD\% $\to$ \jpA--\jpD\%, Fig.~\ref{fig:image}a): thin red seams on $<$11\,px balls are physically missing from the JPEG pixels.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{fig/image.pdf}
+\caption{Resolution limit on the assignment image. (a) Stitching visibility drops sharply below 11\,px on the illustration and after one 4:2:0 JPEG pass, unlike lossless PNG scenes. (b) Final count by size quartile; the smallest quartile ($<$\cEdge\,px) lacks stitched references and is explicitly bounded.}\label{fig:image}
+\end{figure}
+
+\begin{table}[t]\centering\setlength{\tabcolsep}{3.8pt}\small
+\begin{tabular}{@{}lccccc@{}}\toprule
+Number of size groups ($K$) & none & 2 & 3 & \cellcolor{oursbg}\textbf{4} & 5\\\midrule
+Count on assignment image & \cPool & \ckNB & \ckNC & \cellcolor{oursbg}\textbf{\cN} & \ckNE\\
+\quad unresolved plain balls & 0 & \ckUnB & \ckUnC & \cellcolor{oursbg}\ckUnD & \ckUnE\\
+Error (\%), 31 dev scenes & \ckDevP & \ckDevB & \ckDevC & \cellcolor{oursbg}\textbf{\ckDevD} & \ckDevE\\
+Error (\%), 12 set~C scenes & \ckTestP & \ckTestB & \ckTestC & \cellcolor{oursbg}\textbf{\ckTestD} & \ckTestE\\
+Error (\%), \cVAllN{} virgin JPEG scenes & \ckVirgP & \ckVirgB & \ckVirgC & \cellcolor{oursbg}\textbf{\ckVirgD} & \ckVirgE\\\bottomrule
+\end{tabular}
+\caption{Sensitivity to size grouping $K$. Unlike the single-prompt ablation (which jumps 35 balls between $K{=}3$ and $K{=}4$), our factorized sensor is stable across $K{=}3\text{--}5$, and $K{=}4$ achieves the lowest error on both set~C and virgin JPEG.}\label{tab:strata}
+\end{table}
+
+\noindent\textbf{Final stratified count and stability.}
+Splitting balls into $K=4$ size quartiles (Fig.~\ref{fig:image}b, Fig.~\ref{fig:final}), the top three quartiles identify \cRes{} baseballs among \cResN{} balls, and every resolved quartile passes the over-identification check ($p=\cPStratLo\text{--}\cPStratHi$). The smallest quartile ($<$\cEdge\,px) has S mass \cLowS{} ($<$5), so its \cUn{} plain balls are marked \emph{unresolved}. Counting 0\% vs.\ 100\% of them gives the honest range \textbf{\cULo--\cUHi}. Applying the resolved quartiles' baseball share (\cShare\%) gives our final count of \textbf{\cN} baseballs (bootstrap 95\% CI \cCiLo--\cCiHi; kernel/binning sweep \cSwLo--\cSwHi; nearest-quartile imputation \cNear).
+
+Unlike the single-prompt ablation (which jumps 35 balls between $K{=}3$ and $K{=}4$: 195 vs.\ 230), our factorized sensor behaves smoothly across $K{=}3,4,5$ (\ckNC, \textbf{\cN}, \ckNE), and $K{=}4$ achieves the lowest error on both set~C (\ckTestD\%) and virgin JPEG (\ckVirgD\%; Tab.~\ref{tab:strata}). Keeping the full 8-model pool gives nearly the exact same count (\cEightN, range \cEightULo--\cEightUHi), while building the candidate pool strictly from Molmo2+Rex alone gives \cStandN{} (range \cStandULo--\cStandUHi; $K{=}3,5$: \cStandKThree, \cStandKFive), well inside the same range. Additional cross-checks (Qwen3.8-27B, model-free redness contrast, audit labellers, and error gallery) are in App.~\ref{app:checks}.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.96\textwidth]{fig/final_annotated_small.jpg}
+\caption{\textbf{Final annotated result on the assignment image (\cN{} baseballs, range \cULo--\cUHi).} Drawn are the \cAnnRes{} most probable resolvable balls (each counts 1) and all \cAnnUS{}+\cAnnU{} balls below the \cEdge\,px resolution limit (each counts its posterior: $N=\cRes+\cLowS+\cShare\%\times\cUn=\cN$; colours threshold at 0.5). \textcolor{tB}{\textbf{Magenta}}: visible stitching (\cAnnS). \textcolor{tA}{\textbf{Cyan}}: resolvable plain ball accepted by local context (\cAnnC). \textcolor{tY}{\textbf{Yellow}}: unresolved plain ball $<$\cEdge\,px (\cAnnU{} drawn, each counted at \cShare\%). Full-resolution PNG and JSON boxes: \texttt{outputs/final\_count.\{png,json\}}.}
+\label{fig:final}
+\end{figure*}
+
+\section{Conclusion}
+\noindent Without ground truth, counting objects in crowded images is not just a detection problem---it is a calibration problem. By pasting known baseballs and stitch-erased blanks into copies of the image itself (\emph{PhantomCount}), we expose why uncalibrated MLLM counters fail, derive sharp appearance-only bounds, and uncover the $1/(1-\varepsilon)$ inflation caused by false stitched calls. Our compact 3-model pipeline with a background-masked factorized sensor stops both white-marble and coloured-ball false alarms, achieves \cVAllRel\% error with 100\% bounds and range coverage on untouched JPEG test scenes, and yields \textbf{\cN} baseballs (honest range \textbf{\cULo--\cUHi}) on the assignment image.
+
+\noindent\textbf{Limitations.}
+Counting the \cUn{} tiny balls below \cEdge\,px at \cShare\% is an extrapolation rather than direct pixel evidence, and balls deeply buried in buckets or heavily occluded below 10\,px can be missed by all detectors. In addition, all synthetic calibration scenes are built from a single target illustration without bucket rims or conveyors (only the \cVAllN{} virgin JPEG scenes were strictly held out for final testing), and running full multi-scene calibration still requires tens of GPU-hours despite the $\sim$5$\times$ speedup from our 3-model design.
+
+\newpage
+\raggedbottom
+{\footnotesize
+\bibliographystyle{ieeenat_fullname}
+\bibliography{refs}}
+
+% =========================================================================
+% SUPPLEMENTARY MATERIAL / APPENDIX
+% =========================================================================
+\clearpage
+\appendix
+\twocolumn[{\begin{center}
+{\Large\bf PhantomCount:\\In-Situ Calibration of MLLM Object Counters}\\[0.35em]
+{\large Supplementary Material}\vspace{0.5em}
+\end{center}}]
+
+\section{Full Breakdown and Set~C Audit}\label{app:audit}
+\noindent Tab.~\ref{tab:fix_full} expands Tab.~\ref{tab:fix_main} into all 14 scene families across Development (31 scenes), Set~C (12 scenes), and Virgin JPEG Test (8 scenes).
+
+\begin{table*}[t]\centering\setlength{\tabcolsep}{2.8pt}\small
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}l*{14}{c}@{}}\toprule
+ & \multicolumn{6}{c}{Development (31 scenes)} & \multicolumn{5}{c}{Set C (12 scenes)} & \multicolumn{3}{c}{Virgin JPEG (8 scenes)}\\
+\cmidrule(lr){2-7}\cmidrule(lr){8-12}\cmidrule(l){13-15}
+Scene family & \fixHead\\
+Scenes & \fixN\\\midrule
+\fixRows\bottomrule
+\end{tabular}}
+\caption{Full per-family mean relative count error (\%) across all 51 non-empty scenes (plus 4 dev JPEG copies at \cJpgRel\% and 1 empty scene at \cEmpty). Direct MLLM and CountGD++ show oracle-best settings per column.}\label{tab:fix_full}
+\end{table*}
+
+\begin{figure*}[t]\centering
+\includegraphics[width=0.84\textwidth]{fig/sources.pdf}
+\caption{\textbf{The twelve other-ball sources of set~C} in the illustration. Framed: the single-prompt stitching ablation called the source ball itself stitched despite the automatic ``not a baseball'' label. Copies of cols.~1 (no.~200) and 2 (no.~281) drove most false S mass under the single-prompt ablation.}\label{fig:sources}
+\end{figure*}
+
+\noindent\textbf{Error analysis of the single-prompt ablation on Set~C.}
+To understand why the single-prompt masked baseline (10-model pool) weakens from 6.4\% (dev) to 13.5\% on set~C, we trace every detected object back to its source ball (\texttt{ph15\_source\_audit.py}).
+An oracle veto that removed every pasted other ball lowered set~C error from 13.5\% to \saTVeto\% (dev: \saDVeto\%), proving that white-marble purity held completely (0\% false stitching on set~C). Instead, two flaws interacted:
+(1)~half of each set's other-ball sources are deliberately the lightest non-baseballs, so set~C includes cream and grey balls (Fig.~\ref{fig:sources}) of which \saVetoT\% slipped past the old unmasked veto (dev: \saVetoD\%);
+(2)~the single stitching prompt still fired on \seObjOthA/\seObjOthB/\seObjOthC\% of coloured other balls (Tab.~\ref{tab:sensor}), raising set~C impurity to $\varepsilon=\epsObjTest\%$ (\saFalse{} false S mass/scene vs.\ \saFalseD{} dev).
+
+An oracle-pure S class left \saTPure\% error with bias flipping from $\saTBias$ to $\saTBiasPure$ ($\sim$\saTMiss{} missed baseballs/scene), showing impurity partly masked missed detections. Moreover, \saOnDisp\% of false S mass came from \saNDispC{} disputed sources where automatic source selection and the sensor disagreed (col.~1, no.~200: 8B \saOwnA, 27B \saBigA, inside a baseball bucket, \saSeenA/\saFoundA{} copies flagged; col.~2, no.~281: \saOwnB/\saBigB; col.~12, orange ball). Dropping disputed-source copies gave \saTOut\% (dev \saDOut\%); relabelling them as baseballs gave \saTRel\% (dev \saDRel\%).
+Simply replacing 8B with Qwen3.8-27B (\lsOthC\% false stitching on set~C others) worsened error to \saTBig\% because light decoys passing the veto still entered W while 27B's lower recall shifted more mass to context.
+By contrast, our \textbf{factorized identity $\times$ stitching sensor} (Eq.~\ref{eq:factor}) eliminated coloured-ball false stitching (\seFacOthA/\seFacOthB/\seFacOthC\%) and dropped set~C error to \cSetCRel\% (bias $\cSetCBias$, $\varepsilon=\cSetCEps\%$) without modifying any source labels.
+
+\section{Alternative Estimators}\label{app:variants}
+\noindent We tested five alternative calibration strategies that we omit from our final pipeline:
+\emph{(1)~Self-consistent loop:} Feeding W posteriors back into $c_i$ collapses the assignment count to \scfN{} (below the Prop.~1 lower bound).
+\emph{(2)~MLLM context sensor:} Judging wide masked crops with Qwen3-VL misses $>$40\% of S balls, inherits Prop.~3 inflation on set~B (\hoMllm\%, undetected by over-identification checks), fails below 14\,px (\mcSmall\% vs.\ \mcBig\%), and gives \nMllm{} (unmasked) / \oMllm{} (single-prompt).
+\emph{(3)~Latent class (Dawid--Skene)~\cite{dawid1979}:} Gives 205 [164, 348] without phantoms but misestimates rater sensitivities (Molmo2 0.88 vs.\ 0.96 measured).
+\emph{(4)~Completeness~\cite{horvitz1952,suchyta2016}:} Half-visible baseballs become objects \cS\% of the time (7--10\,px free: \cSmall\%); reweighting lifts pooled counts by \oCompFac\% (\oComp) yet worsens scene error (\oScComp\% vs.\ \oScRel\%).
+\emph{(5)~Scene regression:} Fitting $b_1 N_S + b_2\lambda N_W$ on set~A gives \nCal{} [\calLo, \calHi] but fails on set~B (\hoCal\%) via Prop.~3.
+
+\section{Qualitative Errors and Validity}\label{app:checks}
+\noindent\textbf{Qualitative error gallery} (Fig.~\ref{fig:qual}). On pasted phantoms, \nMissHard/\nMissPh{} missed baseballs are $\leq$12\,px or $<$80\% visible, and \nFalseW/\nFalsePh{} falsely counted non-baseballs are white marbles inside marble piles (exact W$_m$ class). On the illustration, local context trades a few isolated or mixed-bucket baseballs for rejecting white marbles.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.95\linewidth]{fig/qual.png}
+\caption{Unselected examples sampled evenly along each ranked list. Rows 1--4: natural illustration balls under our final 3-model counter. Rows 5--6: uncalibrated agreement-rule errors on pasted phantoms.}\label{fig:qual}
+\end{figure}
+
+\noindent\textbf{Independent cross-checks outside the estimator.}
+\emph{(1)~Larger sensor (Qwen3.8-27B):} On the same $r=0.9$ mask, 27B reaches 7--10\,px AUC \lsAucS{} and 0\% white-marble false stitching, but lower unseen recall (\lsRec\% vs.\ \seFacRec\%); on the illustration it flags \lsSeen{} balls (\lsBoth{} overlapping 8B, only \lsUnSeen/\lsUnN{} under 11\,px) and gives \lsN{} (\lsNSame{}, range \lsSameLo--\lsSameHi{} on matching unresolved strata).
+\emph{(2)~Model-free redness contrast:} Inside $0.6r$, 90th-percentile minus median of $R-\max(G,B)$ gets phantom AUC \wtAuc{} but fails on set~C plain balls (\wtFaC\% false alarms) and JPEG (\wtHit\% $\to$ \wtHitJ\%); on the illustration it fires on \wtS\% stitched, \wtAcc\% context-accepted, \wtRej\% rejected ($p=\wtP$), and \wtUn\% unresolved balls.
+\emph{(3)~Audit labellers:} Among the single-prompt sensor's \saImgSeen{} stitched balls, Qwen2.5-VL and SigLIP2 both say baseball on \saImgBoth{} and non-baseball on \saImgNot{} (treating those \saImgNot{} as plain yields \saImgN, range \saImgLo--\saImgHi).
+
+\noindent\textbf{Validity of pasting and JPEG.}
+Null runs reproduce all 282 baseline detections identically; spiked runs preserve 89\% of clean detections. Transplanting 120 natural balls to free background lowers detection (94\% $\to$ 81\% stitched; 76\% $\to$ 34\% plain white due to removed context). One 4:2:0 JPEG pass on \jqN{} dev scenes lowers stitched recall to \jqSeen\% of PNG levels, shifting single-prompt error \jqStratO\% $\to$ \jqStratJ\% (our final 3-model factorized counter: \cJpgRel\% dev JPEG, \cVAllRel\% virgin JPEG).
+
+\newpage\null\newpage
+\section{Implementation and Code}\label{app:repro}
+\noindent All code, scripts, and cached outputs are available at \codeUrl.
+Our final 3-model counter uses only open-weight models with greedy decoding (Molmo2-8B, Rex-Omni, Qwen3-VL-8B; auxiliary models in the README).
+Direct MLLM baselines ask ``How many baseballs are in this image? Answer with only a number.'' plus a step-by-step variant.
+
+\end{document}

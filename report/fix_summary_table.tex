@@ -1,0 +1,12 @@
+\newcommand{\fixSummaryRows}{%
+Direct question, best MLLM & 30.1 & 34.1 & 35.5 & 48.4 \\
+CountGD++, best of four settings & 21.5 & 16.8 & 24.7 & -- \\
+Uncalibrated 10-model ensemble & 59.1 & 58.9 & 68.2 & -- \\
+Divide-and-count audit (Qwen3-VL tiles) & 20.8 & 16.6 & 15.3 & 11.0 \\
+Unmasked fused cues (10-model, calibrated) & 20.2 & 33.5 & 21.6 & -- \\
+Single-prompt masked sensor (10-model, strata) & 6.4 & 1.4 & 13.5 & -- \\
+3-model + factorized sensor, pooled over sizes & 7.3 & 3.3 & 14.8 & 19.3 \\
+\rowcolor{oursbg}\textbf{3-model + factorized sensor, size strata (ours)} & \textbf{6.9} & \textbf{3.5} & \textbf{8.2} & \textbf{10.0} \\
+\midrule
+Bounds (Prop.~1) contain truth & 31/31 & 4/4 & 12/12 & 8/8 \\
+}
